@@ -1,0 +1,1130 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Carnet de pronos</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one narrow column. Open bets first, then a period bar that drives summary, curve, categories and list; calendar has its own month navigation. */
+:root {
+  --bg: #e6efea;
+  --surface: #ffffff;
+  --ink: #121c26;
+  --muted: #5d6b78;
+  --line: #d3dae0;
+  --accent: #0f7a4a;
+  --accent-ink: #ffffff;
+  --win: #12803f;
+  --win-bg: #e1f3e8;
+  --loss: #b3261e;
+  --loss-bg: #fbe6e4;
+  --pend: #8a5f00;
+  --pend-bg: #f8edcf;
+  --hero: #0b3a2b; --hero-2: #15674a;
+  --orange: #e8590c; --orange-bg: #fde8da; --orange-ink: #ffffff;
+  --blue: #1f62c9; --blue-bg: #e0ebfb;
+  --gold: #a86f00; --gold-bg: #fbefcc;
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1317; --surface: #151e25; --ink: #e8eef2; --muted: #93a2ae; --line: #27343d;
+    --accent: #3fc5b5; --accent-ink: #06201d;
+    --win: #4cc07c; --win-bg: #12301f; --loss: #ff8076; --loss-bg: #3a1815; --pend: #e3b44f; --pend-bg: #352a0e;
+    --hero: #0f2a22; --hero-2: #17503b;
+    --orange: #ff9a52; --orange-bg: #3b2414; --orange-ink: #2a1202;
+    --blue: #7fb0ff; --blue-bg: #14243f;
+    --gold: #f0c24d; --gold-bg: #35290c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1317; --surface: #151e25; --ink: #e8eef2; --muted: #93a2ae; --line: #27343d;
+  --accent: #3fc5b5; --accent-ink: #06201d;
+  --win: #4cc07c; --win-bg: #12301f; --loss: #ff8076; --loss-bg: #3a1815; --pend: #e3b44f; --pend-bg: #352a0e;
+  --hero: #0f2a22; --hero-2: #17503b;
+  --orange: #ff9a52; --orange-bg: #3b2414; --orange-ink: #2a1202;
+  --blue: #7fb0ff; --blue-bg: #14243f;
+  --gold: #f0c24d; --gold-bg: #35290c;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-block: 20px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+
+header.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 { color: #fff; font-family: var(--font-display); font-weight: 700; font-size: 38px; line-height: 1; letter-spacing: .01em; margin: 0; text-transform: uppercase; }
+.sub { color: #cfe5db; font-size: 13px; margin: 4px 0 0; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 9px 14px; font-weight: 500; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn[disabled] { opacity: .6; cursor: default; }
+.btn.small { padding: 5px 10px; font-size: 13px; }
+.btn.danger { color: var(--loss); }
+
+.notice { background: var(--pend-bg); color: var(--pend); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+
+/* period bar */
+.periods { display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.plabel { color: var(--muted); font-size: 13px; }
+.custom { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.custom input { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px 8px; }
+
+/* summary */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+.tile .lbl { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.tile .val { font-family: var(--font-display); font-weight: 600; font-size: 32px; line-height: 1.15; margin-top: 2px; overflow-wrap: anywhere; }
+.tile.hero { grid-column: span 2; }
+.tile.hero .val { font-size: 48px; font-weight: 700; }
+@media (max-width: 440px) { .stats { grid-template-columns: 1fr 1fr; } .tile.hero { grid-column: 1 / -1; } }
+.pos { color: var(--win); } .neg { color: var(--loss); }
+.bar { height: 6px; border-radius: 3px; background: var(--loss-bg); margin-top: 8px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--win); }
+.tile .hint { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.tile .cmp { font-size: 13px; font-weight: 600; margin-top: 4px; }
+.counts { color: var(--muted); font-size: 13px; margin: 0; }
+.stats.more { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+.stats.more .val { font-size: 24px; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.panel h2 { font-family: var(--font-display); font-size: 20px; letter-spacing: .04em; text-transform: uppercase; margin: 0 0 8px; font-weight: 600; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.panel-head h2 { margin: 0; }
+.chart { width: 100%; min-height: 170px; margin-top: 8px; }
+.chart svg { display: block; width: 100%; height: 170px; }
+.chart .empty { color: var(--muted); font-size: 13px; padding: 56px 0; text-align: center; }
+.chart .legend { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.ax { fill: var(--muted); font-size: 11px; font-family: var(--font-body); }
+.zero { stroke: var(--line); stroke-dasharray: 4 4; }
+.curve { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linejoin: round; }
+.vol { fill: none; stroke: var(--blue); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.area { fill: var(--accent); opacity: .12; }
+.dot { fill: var(--accent); }
+
+/* calendar */
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-h { text-align: center; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding-bottom: 2px; }
+.cal-day { border: 1px solid var(--line); background: var(--bg); border-radius: 6px; min-height: 52px; padding: 4px 4px 3px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; text-align: left; min-width: 0; }
+.cal-day .d { font-size: 11px; color: var(--muted); }
+.cal-day b { font-size: 12px; font-weight: 600; width: 100%; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+div.cal-day { opacity: .55; }
+.cal-day.w { background: var(--win-bg); color: var(--win); border-color: transparent; }
+.cal-day.l { background: var(--loss-bg); color: var(--loss); border-color: transparent; }
+.cal-day.p { background: var(--pend-bg); color: var(--pend); border-color: transparent; }
+.cal-day.z { background: var(--surface); color: var(--muted); }
+.cal-day.w .d, .cal-day.l .d, .cal-day.p .d { color: inherit; opacity: .8; }
+.cal-day.sel { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cal-detail { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.cal-detail .it { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); padding-top: 6px; }
+.cal-detail .it span:first-child { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 440px) { .cal-day { min-height: 46px; } .cal-day b { font-size: 10.5px; } }
+
+/* tables */
+.tbl-wrap { overflow-x: auto; }
+table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.tbl th { text-align: right; font-weight: 500; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); padding: 6px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.tbl td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.tbl th:first-child, table.tbl td:first-child { text-align: left; }
+table.tbl tr:last-child td { border-bottom: 0; }
+table.months td:first-child { text-transform: capitalize; }
+.cat-hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+
+/* form */
+.form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.form .full { grid-column: 1 / -1; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field label, .field .l { font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.field input[type="text"], .field input[type="date"], .field textarea {
+  border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 9px 10px; width: 100%; min-width: 0;
+}
+.field textarea { min-height: 64px; resize: vertical; }
+.field select { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 9px 10px; width: 100%; min-width: 0; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label { text-transform: none; letter-spacing: 0; font-size: 14px; color: var(--ink); border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.seg input:checked + label { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.seg input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
+.photo-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.photo-row input[type="file"] { max-width: 100%; }
+.prev { position: relative; }
+.prev img { width: 84px; height: 84px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); display: block; }
+.actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.msg { color: var(--loss); font-size: 13px; }
+@media (max-width: 480px) { .form { grid-template-columns: 1fr; } }
+
+/* list */
+.tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.tools input[type="search"] { flex: 1 1 180px; min-width: 0; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 8px 10px; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 13px; font-size: 13px; }
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.list { display: flex; flex-direction: column; gap: 10px; }
+.ticket { display: grid; grid-template-columns: minmax(0, 1fr) auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.t-main { display: flex; gap: 12px; padding: 12px 14px; min-width: 0; }
+.thumb { flex: none; width: 72px; height: 72px; padding: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--bg); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.t-body { min-width: 0; flex: 1; }
+.t-top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.pill { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 10px; }
+.st-won .pill { background: var(--win-bg); color: var(--win); }
+.st-lost .pill { background: var(--loss-bg); color: var(--loss); }
+.st-pending .pill, .st-void .pill { background: var(--pend-bg); color: var(--pend); }
+.t-body h3 { margin: 4px 0 2px; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.t-meta { margin: 0; color: var(--muted); font-size: 13px; }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.tag { font-size: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 1px 8px; color: var(--muted); }
+.t-note { margin: 4px 0 0; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.t-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.t-stub { border-left: 2px dashed var(--line); padding: 12px 16px; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; min-width: 112px; }
+.t-stub .lbl { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.t-stub .bal { font-family: var(--font-display); font-size: 28px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+.t-stub .bal.flat { color: var(--muted); }
+@media (max-width: 480px) {
+  .ticket { grid-template-columns: 1fr; }
+  .t-stub { border-left: 0; border-top: 2px dashed var(--line); flex-direction: row; justify-content: space-between; align-items: baseline; }
+}
+.empty-state { background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; padding: 28px 18px; text-align: center; color: var(--muted); }
+.pending-panel { border-color: var(--pend); }
+.pending-panel h2 { color: var(--pend); }
+
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.gitem { position: relative; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; aspect-ratio: 1 / 1; background: var(--surface); }
+.gitem img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gitem .pill { position: absolute; top: 6px; left: 6px; }
+.gitem .gbal { position: absolute; bottom: 6px; right: 6px; font-weight: 700; font-size: 13px; background: var(--surface); border-radius: 6px; padding: 1px 7px; }
+
+.bk { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.bk input[type="text"] { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 8px 10px; width: 140px; }
+.bk-msg { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+.bk-help { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+.panel + .panel-gap { margin-top: 0; }
+
+/* colour layer */
+header.top { background: linear-gradient(120deg, var(--hero), var(--hero-2)); border-radius: 12px; padding: 18px 16px; }
+header.top .btn.primary { background: var(--orange); border-color: var(--orange); color: var(--orange-ink); }
+.tile { border-top-width: 3px; }
+#stats .tile:nth-child(1) { border-top-color: var(--accent); }
+#stats .tile:nth-child(2) { border-top-color: var(--win); }
+#stats .tile:nth-child(2) .val { color: var(--win); }
+#stats .tile:nth-child(3) { border-top-color: var(--blue); background: var(--blue-bg); }
+#stats .tile:nth-child(3) .val { color: var(--blue); }
+#stats .tile:nth-child(4) { border-top-color: var(--gold); background: var(--gold-bg); }
+#stats .tile:nth-child(4) .val { color: var(--gold); }
+.stats.more .tile:nth-child(4n+1) { border-top-color: var(--orange); }
+.stats.more .tile:nth-child(4n+2) { border-top-color: var(--blue); }
+.stats.more .tile:nth-child(4n+3) { border-top-color: var(--gold); }
+.stats.more .tile:nth-child(4n+4) { border-top-color: var(--accent); }
+.panel h2 { border-left: 4px solid var(--orange); padding-left: 8px; }
+.ticket.st-won { border-left: 5px solid var(--win); }
+.ticket.st-lost { border-left: 5px solid var(--loss); }
+.ticket.st-pending { border-left: 5px solid var(--pend); }
+.ticket.st-void { border-left: 5px solid var(--muted); }
+.st-won .t-stub { background: var(--win-bg); }
+.st-lost .t-stub { background: var(--loss-bg); }
+.st-pending .t-stub, .st-void .t-stub { background: var(--pend-bg); }
+.tag { background: var(--blue-bg); color: var(--blue); border-color: transparent; }
+.btn.primary { background: var(--accent); }
+.st-cashout .pill { background: var(--blue-bg); color: var(--blue); }
+.ticket.st-cashout { border-left: 5px solid var(--blue); }
+.st-cashout .t-stub { background: var(--blue-bg); }
+#lb { position: fixed; inset: 0; background: rgba(5, 10, 14, .88); display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
+#lb[hidden] { display: none; }
+#lb img { max-width: 100%; max-height: 80%; border-radius: 8px; }
+#lb p { color: #fff; margin: 0; max-width: 560px; text-align: center; font-size: 14px; overflow-wrap: anywhere; }
+#lb button { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); right: 16px; background: #fff; color: #111; border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 600; }
+@media (prefers-reduced-motion: no-preference) { .tile, .ticket { transition: border-color .15s; } .ticket:hover { border-color: var(--accent); } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Carnet de pronos</h1>
+      <p class="sub">Mises, gains, solde et taux de réussite, avec la photo de chaque prono.</p>
+    </div>
+    <button class="btn primary" id="btn-new" type="button">+ Nouveau prono</button>
+  </header>
+
+  <div id="notice" class="notice" hidden></div>
+
+  <section class="panel pending-panel" id="pending-block" hidden>
+    <h2 id="pending-title">En cours</h2>
+    <div class="list" id="pending-list"></div>
+  </section>
+
+  <section class="periods" aria-label="Période">
+    <div class="row" id="periods" role="group" aria-label="Choisir la période"></div>
+    <div class="custom" id="custom" hidden>
+      <label for="p-from">Du</label><input type="date" id="p-from">
+      <label for="p-to">au</label><input type="date" id="p-to">
+    </div>
+    <div class="plabel" id="plabel"></div>
+  </section>
+
+  <section class="stats" id="stats" aria-label="Résumé"></section>
+  <p class="counts" id="counts"></p>
+  <section class="stats more" id="more" aria-label="Statistiques détaillées"></section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Évolution du solde</h2>
+      <div class="row" id="chart-opts"></div>
+    </div>
+    <div class="chart" id="chart"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Calendrier</h2>
+      <div class="row">
+        <button class="btn small" type="button" data-cal="-1" aria-label="Mois précédent">‹</button>
+        <strong id="cal-title" class="num" style="min-width:8.5em;text-align:center;text-transform:capitalize"></strong>
+        <button class="btn small" type="button" data-cal="1" aria-label="Mois suivant">›</button>
+      </div>
+    </div>
+    <div id="cal"></div>
+    <div class="cal-detail" id="cal-detail"></div>
+  </section>
+
+  <section class="panel" id="cats-panel" hidden>
+    <div class="panel-head">
+      <h2>Performance par catégorie</h2>
+      <div class="row" id="cat-opts"></div>
+    </div>
+    <div class="tbl-wrap" id="cats"></div>
+    <p class="cat-hint" id="cat-hint" hidden>Ajoutez un sport, un type de pari ou une confiance à vos pronos pour voir où vous gagnez vraiment.</p>
+  </section>
+
+  <section class="panel" id="months-panel" hidden>
+    <h2>Bilan par mois</h2>
+    <div class="tbl-wrap" id="months"></div>
+  </section>
+
+  <section class="panel" id="form-panel" hidden>
+    <h2 id="form-title">Nouveau prono</h2>
+    <form class="form" id="form" autocomplete="off">
+      <div class="field">
+        <label for="f-date">Date</label>
+        <input type="date" id="f-date" required>
+      </div>
+      <div class="field">
+        <label for="f-odds">Cote (facultatif)</label>
+        <input type="text" id="f-odds" inputmode="decimal" placeholder="2,10">
+      </div>
+      <div class="field full">
+        <label for="f-title">Prono</label>
+        <input type="text" id="f-title" required maxlength="140" placeholder="Ex. Anderlecht gagne, plus de 2,5 buts">
+      </div>
+      <div class="field">
+        <label for="f-sport">Sport / compétition</label>
+        <input type="text" id="f-sport" maxlength="40" list="dl-sport" placeholder="Football">
+        <datalist id="dl-sport"><option value="Football"><option value="Tennis"><option value="Basket"><option value="Padel"><option value="Rugby"><option value="Hippisme"><option value="Autre"></datalist>
+      </div>
+      <div class="field">
+        <label for="f-type">Type de pari</label>
+        <input type="text" id="f-type" maxlength="40" list="dl-type" placeholder="Résultat sec">
+        <datalist id="dl-type"><option value="Résultat sec"><option value="Over/Under"><option value="Buteur / stats"><option value="Handicap"><option value="Combiné"><option value="Live"></datalist>
+      </div>
+      <div class="field full">
+        <span class="l">Confiance</span>
+        <div class="seg" role="radiogroup" aria-label="Confiance">
+          <input type="radio" name="conf" id="c-0" value="0" checked><label for="c-0">Aucune</label>
+          <input type="radio" name="conf" id="c-1" value="1"><label for="c-1">★</label>
+          <input type="radio" name="conf" id="c-2" value="2"><label for="c-2">★★</label>
+          <input type="radio" name="conf" id="c-3" value="3"><label for="c-3">★★★</label>
+        </div>
+      </div>
+      <div class="field">
+        <label for="f-matches">Nombre de matchs</label>
+        <select id="f-matches"><option value="">Non précisé</option></select>
+      </div>
+      <div class="field" id="lost-field" hidden>
+        <label for="f-lost">Matchs perdus</label>
+        <select id="f-lost"></select>
+      </div>
+      <div class="field">
+        <label for="f-stake">Montant joué (€)</label>
+        <input type="text" id="f-stake" inputmode="decimal" required placeholder="10">
+      </div>
+      <div class="field" id="payout-field" hidden>
+        <label for="f-payout" id="payout-label">Montant gagné (€, mise comprise)</label>
+        <input type="text" id="f-payout" inputmode="decimal" placeholder="21">
+      </div>
+      <div class="field full">
+        <span class="l">Résultat</span>
+        <div class="seg" role="radiogroup" aria-label="Résultat">
+          <input type="radio" name="status" id="s-pending" value="pending" checked><label for="s-pending">En cours</label>
+          <input type="radio" name="status" id="s-won" value="won"><label for="s-won">Gagné</label>
+          <input type="radio" name="status" id="s-lost" value="lost"><label for="s-lost">Perdu</label>
+          <input type="radio" name="status" id="s-void" value="void"><label for="s-void">Remboursé</label>
+          <input type="radio" name="status" id="s-cashout" value="cashout"><label for="s-cashout">Cash out</label>
+        </div>
+      </div>
+      <div class="field full">
+        <label for="f-note">Note (facultatif)</label>
+        <textarea id="f-note" maxlength="600"></textarea>
+      </div>
+      <div class="field full">
+        <span class="l">Photo du prono</span>
+        <div class="photo-row">
+          <input type="file" id="f-photo" accept="image/*">
+          <div class="prev" id="prev" hidden>
+            <img id="prev-img" alt="Aperçu de la photo">
+          </div>
+          <button type="button" class="btn small" id="btn-rmphoto" hidden>Retirer la photo</button>
+        </div>
+      </div>
+      <div class="full actions">
+        <button class="btn primary" type="submit" id="btn-save">Enregistrer</button>
+        <button class="btn" type="button" id="btn-cancel">Annuler</button>
+        <span class="msg" id="f-msg" role="alert"></span>
+      </div>
+    </form>
+  </section>
+
+  <section class="tools">
+    <div class="row" id="filters" role="group" aria-label="Filtrer les pronos"></div>
+    <div class="row" id="views" role="group" aria-label="Affichage"></div>
+    <input type="search" id="q" placeholder="Rechercher un prono…" aria-label="Rechercher un prono">
+  </section>
+  <section class="list" id="list" aria-live="polite"></section>
+
+  <section class="panel">
+    <h2>Bankroll</h2>
+    <p class="bk-help">Indiquez votre bankroll de départ pour suivre votre bankroll actuelle et la part moyenne engagée par prono.</p>
+    <div class="bk">
+      <label for="bankroll" class="bk-help" style="margin:0">Départ (€)</label>
+      <input type="text" id="bankroll" inputmode="decimal" placeholder="200">
+      <button class="btn" type="button" id="btn-bankroll">Enregistrer</button>
+    </div>
+    <p class="bk-msg" id="bkr-msg" role="status"></p>
+  </section>
+
+  <section class="panel">
+    <h2>Sauvegarde</h2>
+    <p class="bk-help">Exportez vos pronos en fichier CSV (lisible dans Excel) pour en garder une copie. Importez un fichier exporté pour les remettre dans le carnet. Les pronos déjà présents ne sont pas dupliqués et les photos ne sont pas incluses.</p>
+    <div class="bk">
+      <button class="btn" type="button" id="btn-export">Exporter en CSV</button>
+      <input type="file" id="f-import" accept=".csv,text/csv" hidden>
+      <button class="btn" type="button" id="btn-import">Importer un CSV</button>
+    </div>
+    <p class="bk-msg" id="bk-msg" role="status"></p>
+  </section>
+</div>
+
+<div id="lb" hidden><img id="lb-img" alt="Photo du prono"><p id="lb-cap"></p><button type="button" id="lb-close">Fermer</button></div>
+
+<script>
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var eur = new Intl.NumberFormat('fr-BE', { style: 'currency', currency: 'EUR' });
+  var eurS = new Intl.NumberFormat('fr-BE', { style: 'currency', currency: 'EUR', signDisplay: 'exceptZero' });
+  var pct = new Intl.NumberFormat('fr-BE', { style: 'percent', maximumFractionDigits: 0 });
+  var pct1 = new Intl.NumberFormat('fr-BE', { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' });
+  var LABEL = { pending: 'En cours', won: 'Gagné', lost: 'Perdu', void: 'Remboursé', cashout: 'Cash out' };
+  var LS = 'carnet-pronos-v1';
+
+  var all = [], col = null, assets = null, dl = null, loaded = false, settings = { bankroll: 0 };
+  var filter = 'all', view = 'list', query = '', editing = null, newFile = null, removePhoto = false, confirmDel = null;
+  var period = 'all', cFrom = '', cTo = '', catBy = 'sport', cm = 'time', cmVol = false, calMonth = today().slice(0, 7), calDay = null;
+
+  function pad(n) { return ('0' + n).slice(-2); }
+  function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function today() { return iso(new Date()); }
+  function fdate(d) { try { return new Date(d + 'T12:00:00').toLocaleDateString('fr-BE', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return d; } }
+  function fday(d) { try { return new Date(d + 'T12:00:00').toLocaleDateString('fr-BE', { day: 'numeric', month: 'short' }); } catch (e) { return d; } }
+  function num(v) { var n = parseFloat(String(v).trim().replace(/\s/g, '').replace(',', '.')); return isFinite(n) ? n : NaN; }
+  function fnum(n) { return String(Math.round(n * 100) / 100).replace('.', ','); }
+  function returned(b) { return (b.status === 'won' || b.status === 'cashout') ? b.payout : b.status === 'lost' ? 0 : b.status === 'void' ? b.stake : null; }
+  function balance(b) { var r = returned(b); return r == null ? null : r - b.stake; }
+  /* Pour le ratio : un cash out au-dessus de la mise compte comme gagné, en dessous comme perdu. */
+  function outcome(b) {
+    if (b.status === 'won' || b.status === 'lost') return b.status;
+    if (b.status === 'cashout') { var x = balance(b); return x > 0 ? 'won' : x < 0 ? 'lost' : null; }
+    return null;
+  }
+  function sorted(desc, list) {
+    var a = (list || all).slice().sort(function (x, y) { return x.date === y.date ? (x.createdAt || 0) - (y.createdAt || 0) : (x.date < y.date ? -1 : 1); });
+    return desc ? a.reverse() : a;
+  }
+  function photoSrc(b) { return b.photoId ? '/_blob/' + b.photoId : (b.photoData || ''); }
+
+  /* ---------- periods ---------- */
+  function range(p) {
+    var n = new Date(); n.setHours(12, 0, 0, 0);
+    var y = n.getFullYear(), m = n.getMonth();
+    if (p === 'week') { var s = new Date(n); s.setDate(n.getDate() - ((n.getDay() + 6) % 7)); var e = new Date(s); e.setDate(s.getDate() + 6); return { from: iso(s), to: iso(e) }; }
+    if (p === 'month') return { from: iso(new Date(y, m, 1, 12)), to: iso(new Date(y, m + 1, 0, 12)) };
+    if (p === 'quarter') { var q = Math.floor(m / 3) * 3; return { from: iso(new Date(y, q, 1, 12)), to: iso(new Date(y, q + 3, 0, 12)) }; }
+    if (p === 'year') return { from: y + '-01-01', to: y + '-12-31' };
+    if (p === 'custom' && (cFrom || cTo)) return { from: cFrom || '0000-01-01', to: cTo || '9999-12-31' };
+    return null;
+  }
+  function prevRange(p) {
+    var n = new Date(); n.setHours(12, 0, 0, 0);
+    var y = n.getFullYear(), m = n.getMonth(), r = range(p);
+    if (p === 'week') { var s = new Date(r.from + 'T12:00:00'); s.setDate(s.getDate() - 7); var e = new Date(s); e.setDate(s.getDate() + 6); return { from: iso(s), to: iso(e), label: 'la semaine dernière' }; }
+    if (p === 'month') return { from: iso(new Date(y, m - 1, 1, 12)), to: iso(new Date(y, m, 0, 12)), label: 'le mois dernier' };
+    if (p === 'quarter') { var q = Math.floor(m / 3) * 3; return { from: iso(new Date(y, q - 3, 1, 12)), to: iso(new Date(y, q, 0, 12)), label: 'le trimestre dernier' }; }
+    if (p === 'year') return { from: (y - 1) + '-01-01', to: (y - 1) + '-12-31', label: 'l’an dernier' };
+    if (p === 'custom' && cFrom && cTo && cFrom <= cTo) {
+      var a = new Date(cFrom + 'T12:00:00'), z = new Date(cTo + 'T12:00:00'), len = Math.round((z - a) / 86400000) + 1;
+      var pe = new Date(a); pe.setDate(a.getDate() - 1); var ps = new Date(a); ps.setDate(a.getDate() - len);
+      return { from: iso(ps), to: iso(pe), label: 'la période précédente' };
+    }
+    return null;
+  }
+  function inR(list, r) { return r ? list.filter(function (b) { return b.date >= r.from && b.date <= r.to; }) : list; }
+  function P() { return inR(all, range(period)); }
+
+  function renderPeriods() {
+    var defs = [['week', 'Semaine'], ['month', 'Mois'], ['quarter', 'Trimestre'], ['year', 'Année'], ['all', 'Tout l’historique'], ['custom', 'Personnalisé']];
+    $('#periods').innerHTML = defs.map(function (d) { return '<button type="button" class="chip" data-period="' + d[0] + '" aria-pressed="' + (period === d[0]) + '">' + d[1] + '</button>'; }).join('');
+    $('#custom').hidden = period !== 'custom';
+    var r = range(period);
+    $('#plabel').textContent = period === 'all' ? '' : r ? 'Du ' + (r.from === '0000-01-01' ? 'début' : fdate(r.from)) + ' au ' + (r.to === '9999-12-31' ? 'jour le plus récent' : fdate(r.to)) : 'Choisissez au moins une date.';
+  }
+
+  /* ---------- storage ---------- */
+  function loadLocal() {
+    try { all = JSON.parse(localStorage.getItem(LS) || '[]'); } catch (e) { all = []; }
+    try { settings = JSON.parse(localStorage.getItem(LS + '-settings') || '{"bankroll":0}'); } catch (e) { settings = { bankroll: 0 }; }
+  }
+  function saveLocal() { try { localStorage.setItem(LS, JSON.stringify(all)); return true; } catch (e) { return false; } }
+  async function putBet(rec) {
+    var id = rec.id; var body = Object.assign({}, rec); delete body.id;
+    if (col) { await col.doc(id).set(body); return; }
+    var i = all.findIndex(function (b) { return b.id === id; });
+    if (i >= 0) all[i] = rec; else all.push(rec);
+    if (!saveLocal()) throw new Error('Stockage du navigateur plein. Retirez la photo ou supprimez un ancien prono.');
+    renderAll();
+  }
+  async function removeBet(b) {
+    if (b.photoId && assets) { try { await assets.delete(b.photoId); } catch (e) {} }
+    if (col) { await col.doc(b.id).delete(); return; }
+    all = all.filter(function (x) { return x.id !== b.id; }); saveLocal(); renderAll();
+  }
+  async function saveSettings() {
+    if (col) { await col.doc('_settings').set({ bankroll: settings.bankroll }); return; }
+    try { localStorage.setItem(LS + '-settings', JSON.stringify(settings)); } catch (e) {}
+  }
+
+  /* ---------- images ---------- */
+  function shrink(file, max, q) {
+    return new Promise(function (res, rej) {
+      var img = new Image(), u = URL.createObjectURL(file);
+      img.onload = function () {
+        var s = Math.min(1, max / Math.max(img.width, img.height));
+        var c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.width * s)); c.height = Math.max(1, Math.round(img.height * s));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(u);
+        c.toBlob(function (b) { b ? res(b) : rej(new Error('Image illisible.')); }, 'image/jpeg', q);
+      };
+      img.onerror = function () { URL.revokeObjectURL(u); rej(new Error('Image illisible.')); };
+      img.src = u;
+    });
+  }
+  function toDataUrl(blob) { return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = function () { rej(new Error('Lecture impossible.')); }; r.readAsDataURL(blob); }); }
+  async function smallDataUrl(file) {
+    var tries = [[1000, .62], [800, .5], [640, .45]];
+    for (var i = 0; i < tries.length; i++) {
+      var b = await shrink(file, tries[i][0], tries[i][1]);
+      if (b.size <= 170000 || i === tries.length - 1) return toDataUrl(b);
+    }
+  }
+
+  /* ---------- summary ---------- */
+  function stats(list) {
+    var bets = list || P();
+    var s = { won: 0, lost: 0, void: 0, cash: 0, pend: 0, staked: 0, ret: 0, pendStake: 0 };
+    bets.forEach(function (b) {
+      if (b.status === 'pending') { s.pend++; s.pendStake += b.stake; return; }
+      if (b.status === 'cashout') { s.cash++; var o = outcome(b); if (o) s[o]++; } else s[b.status]++;
+      s.staked += b.stake; s.ret += returned(b);
+    });
+    s.bal = s.ret - s.staked;
+    var dec = s.won + s.lost;
+    s.ratio = dec ? s.won / dec : null;
+    s.roi = s.staked ? s.bal / s.staked : null;
+    return s;
+  }
+  function renderStats() {
+    var bets = P(), s = stats(bets);
+    var cls = s.bal > 0 ? 'pos' : s.bal < 0 ? 'neg' : '';
+    var cmp = '', pr = period === 'all' ? null : prevRange(period);
+    if (pr) {
+      var ps = stats(inR(all, pr));
+      if (ps.won + ps.lost + ps.void + ps.cash === 0) cmp = '<div class="cmp hint">Aucun prono réglé sur ' + pr.label + '</div>';
+      else {
+        var d = s.bal - ps.bal, txt = eurS.format(d) + ' vs ' + pr.label;
+        if (s.roi != null && ps.roi != null) { var dp = (s.roi - ps.roi) * 100; txt += ' · ' + (dp > 0 ? '+' : dp < 0 ? '−' : '') + Math.abs(dp).toFixed(1).replace('.', ',') + ' pts de rendement'; }
+        cmp = '<div class="cmp ' + (d > 0 ? 'pos' : d < 0 ? 'neg' : '') + '">' + esc(txt) + '</div>';
+      }
+    }
+    $('#stats').innerHTML =
+      '<div class="tile hero"><div class="lbl">Solde</div><div class="val num ' + cls + '">' + eurS.format(s.bal) + '</div>' +
+      '<div class="hint">' + (s.roi == null ? 'Rendement : n/a' : 'Rendement ' + pct1.format(s.roi) + ' sur les mises réglées') + '</div>' + cmp + '</div>' +
+      '<div class="tile"><div class="lbl">Ratio de victoire</div><div class="val num">' + (s.ratio == null ? 'n/a' : pct.format(s.ratio)) + '</div>' +
+      (s.ratio == null ? '' : '<div class="bar" aria-hidden="true"><i style="width:' + Math.round(s.ratio * 100) + '%"></i></div>') +
+      '<div class="hint">' + s.won + ' gagné' + (s.won > 1 ? 's' : '') + ' sur ' + (s.won + s.lost) + '</div></div>' +
+      '<div class="tile"><div class="lbl">Joué</div><div class="val num">' + eur.format(s.staked) + '</div>' +
+      '<div class="hint">' + (s.pend ? eur.format(s.pendStake) + ' en jeu' : 'Rien en cours') + '</div></div>' +
+      '<div class="tile"><div class="lbl">Gagné</div><div class="val num">' + eur.format(s.ret) + '</div><div class="hint">Mise comprise</div></div>';
+    $('#counts').textContent = bets.length
+      ? bets.length + ' prono' + (bets.length > 1 ? 's' : '') + ' : ' + s.won + ' gagné' + (s.won > 1 ? 's' : '') + ', ' + s.lost + ' perdu' + (s.lost > 1 ? 's' : '') + ', ' + s.void + ' remboursé' + (s.void > 1 ? 's' : '') + ', ' + s.pend + ' en cours.' + (s.cash ? (s.cash > 1 ? ' Les ' + s.cash + ' cash out comptent comme gagnés ou perdus selon leur résultat.' : ' Le cash out compte comme gagné ou perdu selon son résultat.') : '')
+      : (all.length ? 'Aucun prono sur cette période.' : '');
+  }
+
+  function renderMore() {
+    var host = $('#more'), bets = P();
+    if (!bets.length) { host.innerHTML = ''; return; }
+    var settled = sorted(false, bets).filter(function (b) { return b.status !== 'pending'; });
+    var wl = settled.filter(function (b) { return outcome(b); });
+    var cur = 0, curSt = null, bestW = 0, worstL = 0, rw = 0, rl = 0, i;
+    wl.forEach(function (b) { var o = outcome(b); rw = o === 'won' ? rw + 1 : 0; rl = o === 'lost' ? rl + 1 : 0; if (rw > bestW) bestW = rw; if (rl > worstL) worstL = rl; });
+    for (i = wl.length - 1; i >= 0; i--) { var oi = outcome(wl[i]); if (curSt === null) curSt = oi; if (oi === curSt) cur++; else break; }
+    var run = 0, peak = 0, dd = 0;
+    settled.forEach(function (b) { run += balance(b); if (run > peak) peak = run; if (peak - run > dd) dd = peak - run; });
+    var odds = bets.filter(function (b) { return b.odds > 0; });
+    var avgOdds = odds.length ? odds.reduce(function (a, b) { return a + b.odds; }, 0) / odds.length : null;
+    var wonOdds = odds.filter(function (b) { return b.status === 'won'; });
+    var avgWon = wonOdds.length ? wonOdds.reduce(function (a, b) { return a + b.odds; }, 0) / wonOdds.length : null;
+    var avgStake = bets.reduce(function (a, b) { return a + b.stake; }, 0) / bets.length;
+    var big = 0; bets.forEach(function (b) { if ((b.status === 'won' || b.status === 'cashout') && balance(b) > big) big = balance(b); });
+    var bk = settings.bankroll > 0 ? settings.bankroll : 0, allBal = stats(all).bal;
+    var mt = 0, mw = 0, near = 0, lostCombo = 0;
+    bets.forEach(function (b) {
+      if (!(b.matches >= 1)) return;
+      if (b.status === 'won') { mt += b.matches; mw += b.matches; }
+      else if (b.status === 'lost' && b.lostMatches >= 1) {
+        mt += b.matches; mw += b.matches - b.lostMatches;
+        if (b.matches > 1) { lostCombo++; if (b.lostMatches === 1) near++; }
+      }
+    });
+    var curTxt = cur ? cur +(curSt === 'won' ? ' gagné' : ' perdu') + (cur > 1 ? 's' : '') : 'n/a';
+    var f2 = function (n) { return n.toFixed(2).replace('.', ','); };
+    var t = function (l, v, c, h) { return '<div class="tile"><div class="lbl">' + l + '</div><div class="val num ' + (c || '') + '">' + v + '</div>' + (h ? '<div class="hint">' + h + '</div>' : '') + '</div>'; };
+    host.innerHTML =
+      (bk ? t('Bankroll actuelle', eur.format(bk + allBal), bk + allBal >= bk ? 'pos' : 'neg', 'Départ ' + eur.format(bk) + ' · tout l’historique') : '') +
+      t('Série en cours', curTxt, curSt === 'won' ? 'pos' : curSt === 'lost' ? 'neg' : '') +
+      t('Meilleure série', bestW ? bestW + ' gagné' + (bestW > 1 ? 's' : '') : 'n/a', bestW ? 'pos' : '') +
+      t('Pire série', worstL ? worstL + ' perdu' + (worstL > 1 ? 's' : '') : 'n/a', worstL ? 'neg' : '') +
+      t('Creux maximum', dd > 0 ? '−' + eur.format(dd) : 'n/a', dd > 0 ? 'neg' : '', 'Plus forte baisse depuis un sommet') +
+      t('Cote moyenne', avgOdds ? f2(avgOdds) : 'n/a', '', avgWon ? 'Gagnants : ' + f2(avgWon) : '') +
+      t('Mise moyenne', eur.format(avgStake), '', bk ? f2(avgStake / bk * 100) + ' % de la bankroll' : '') +
+      t('Plus gros gain', big > 0 ? eurS.format(big) : 'n/a') +
+      (mt ? t('Réussite par match', pct.format(mw / mt), '', mw + ' matchs gagnés sur ' + mt) : '') +
+      (lostCombo ? t('Perdus à 1 match près', near, near ? 'neg' : '', 'sur ' + lostCombo + ' combiné' + (lostCombo > 1 ? 's' : '') + ' perdu' + (lostCombo > 1 ? 's' : '')) : '');
+  }
+
+  /* ---------- chart ---------- */
+  function renderChart() {
+    var host = $('#chart'), pts = sorted(false, P()).filter(function (b) { return b.status !== 'pending'; });
+    $('#chart-opts').innerHTML =
+      '<button type="button" class="chip" data-cm="time" aria-pressed="' + (cm === 'time') + '">Dates</button>' +
+      '<button type="button" class="chip" data-cm="seq" aria-pressed="' + (cm === 'seq') + '">N° de prono</button>' +
+      '<button type="button" class="chip" data-cm="vol" aria-pressed="' + cmVol + '">Mises cumulées</button>';
+    if (pts.length < 2) { host.innerHTML = '<div class="empty">La courbe apparaît dès le deuxième prono réglé sur la période.</div>'; return; }
+    var ys = [0], vs = [0], cum = 0, vol = 0;
+    pts.forEach(function (b) { cum += balance(b); ys.push(cum); vol += b.stake; vs.push(vol); });
+    var W = Math.max(240, host.clientWidth || 600), H = 170, pl = 10, pr = 10, pt = 16, pb = 26;
+    var mn = Math.min.apply(null, ys), mx = Math.max.apply(null, ys);
+    if (mn === mx) { mn -= 1; mx += 1; }
+    var ts = [new Date(pts[0].date + 'T12:00:00').getTime()].concat(pts.map(function (b) { return new Date(b.date + 'T12:00:00').getTime(); }));
+    var t0 = ts[0], tn = ts[ts.length - 1], useTime = cm === 'time' && tn > t0;
+    var X = function (i) { return pl + (W - pl - pr) * (useTime ? (ts[i] - t0) / (tn - t0) : i / (ys.length - 1)); };
+    var Y = function (v) { return pt + (H - pt - pb) * (1 - (v - mn) / (mx - mn)); };
+    var d = ys.map(function (v, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); }).join(' ');
+    var zy = Y(0), last = ys[ys.length - 1], lx = X(ys.length - 1), ly = Y(last);
+    var anchor = lx > W - 70 ? 'end' : 'start';
+    var volSvg = '', legend = '';
+    if (cmVol) {
+      var vmax = vs[vs.length - 1] || 1;
+      volSvg = '<path class="vol" d="' + vs.map(function (v, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + (pt + (H - pt - pb) * (1 - v / vmax)).toFixed(1); }).join(' ') + '"/>';
+      legend = '<div class="legend">Ligne en pointillés : mises cumulées (' + esc(eur.format(vmax)) + ' au total), sur une échelle séparée.</div>';
+    }
+    var left = useTime ? fdate(pts[0].date) : 'N° 1', right = useTime ? fdate(pts[pts.length - 1].date) : 'N° ' + pts.length;
+    host.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Solde cumulé : ' + esc(eurS.format(last)) + '">' +
+      '<line class="zero" x1="' + pl + '" x2="' + (W - pr) + '" y1="' + zy.toFixed(1) + '" y2="' + zy.toFixed(1) + '"/>' +
+      '<path class="area" d="' + d + ' L' + lx.toFixed(1) + ' ' + zy.toFixed(1) + ' L' + X(0).toFixed(1) + ' ' + zy.toFixed(1) + ' Z"/>' +
+      volSvg + '<path class="curve" d="' + d + '"/>' +
+      '<circle class="dot" cx="' + lx.toFixed(1) + '" cy="' + ly.toFixed(1) + '" r="4"/>' +
+      '<text class="ax" x="' + (anchor === 'end' ? lx - 8 : lx + 8).toFixed(1) + '" y="' + Math.max(12, ly - 8).toFixed(1) + '" text-anchor="' + anchor + '">' + esc(eurS.format(last)) + '</text>' +
+      '<text class="ax" x="' + pl + '" y="' + (H - 6) + '">' + esc(left) + '</text>' +
+      '<text class="ax" x="' + (W - pr) + '" y="' + (H - 6) + '" text-anchor="end">' + esc(right) + '</text>' +
+      '</svg>' + legend;
+  }
+
+  /* ---------- calendar ---------- */
+  function short(v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + String(Math.abs(Math.round(v * 10) / 10)).replace('.', ',') + ' €'; }
+  function renderCal() {
+    var y = +calMonth.slice(0, 4), m = +calMonth.slice(5, 7) - 1;
+    var title = ''; try { title = new Date(y, m, 1, 12).toLocaleDateString('fr-BE', { month: 'long', year: 'numeric' }); } catch (e) { title = calMonth; }
+    $('#cal-title').textContent = title;
+    var by = {}, net = 0;
+    all.forEach(function (b) {
+      if (b.date.slice(0, 7) !== calMonth) return;
+      var d = by[b.date] || (by[b.date] = { bal: 0, settled: 0, pend: 0, items: [] });
+      d.items.push(b);
+      if (b.status === 'pending') d.pend++; else { d.settled++; d.bal += balance(b); net += balance(b); }
+    });
+    var days = new Date(y, m + 1, 0).getDate(), lead = (new Date(y, m, 1, 12).getDay() + 6) % 7, h = '';
+    ['L', 'M', 'M', 'J', 'V', 'S', 'D'].forEach(function (x) { h += '<div class="cal-h">' + x + '</div>'; });
+    for (var i = 0; i < lead; i++) h += '<div></div>';
+    for (var dn = 1; dn <= days; dn++) {
+      var key = calMonth + '-' + pad(dn), d = by[key];
+      if (!d) { h += '<div class="cal-day"><span class="d">' + dn + '</span></div>'; continue; }
+      var c = d.settled ? (d.bal > 0 ? 'w' : d.bal < 0 ? 'l' : 'z') : 'p';
+      h += '<button type="button" class="cal-day ' + c + (calDay === key ? ' sel' : '') + '" data-day="' + key + '" aria-label="' + esc(fday(key)) + '"><span class="d">' + dn + '</span><b class="num">' + (d.settled ? short(d.bal) : 'en cours') + '</b></button>';
+    }
+    $('#cal').innerHTML = '<div class="cal-grid">' + h + '</div>';
+    var det = $('#cal-detail');
+    if (calDay && by[calDay]) {
+      det.innerHTML = '<strong>' + esc(fdate(calDay)) + '</strong>' + by[calDay].items.map(function (b) {
+        var bal = balance(b);
+        return '<div class="it"><span>' + esc(b.title) + ' <span class="plabel">· ' + LABEL[b.status] + '</span></span><span class="num ' + (bal > 0 ? 'pos' : bal < 0 ? 'neg' : '') + '">' + (bal == null ? eur.format(b.stake) + ' en jeu' : esc(eurS.format(bal))) + '</span></div>';
+      }).join('');
+    } else {
+      det.innerHTML = '<span class="plabel">' + (Object.keys(by).length ? 'Net du mois : ' + esc(net === 0 ? eur.format(0) : eurS.format(net)) + '. Touchez un jour pour voir le détail.' : 'Aucun prono ce mois-ci.') + '</span>';
+    }
+  }
+
+  /* ---------- categories ---------- */
+  function catKey(b) {
+    if (catBy === 'sport') return b.sport || 'Non classé';
+    if (catBy === 'type') return b.type || 'Non classé';
+    return b.conf ? '★★★'.slice(0, b.conf) : 'Non classé';
+  }
+  function renderCats() {
+    var bets = P().filter(function (b) { return b.status !== 'pending'; });
+    $('#cats-panel').hidden = !bets.length;
+    if (!bets.length) return;
+    $('#cat-opts').innerHTML = [['sport', 'Sport'], ['type', 'Type de pari'], ['conf', 'Confiance']].map(function (d) {
+      return '<button type="button" class="chip" data-cat="' + d[0] + '" aria-pressed="' + (catBy === d[0]) + '">' + d[1] + '</button>';
+    }).join('');
+    var map = {};
+    bets.forEach(function (b) {
+      var k = catKey(b), m = map[k] || (map[k] = { n: 0, won: 0, lost: 0, staked: 0, bal: 0, mt: 0, mw: 0 });
+      m.n++; var oc = outcome(b); if (oc === 'won') m.won++; if (oc === 'lost') m.lost++; m.staked += b.stake; m.bal += balance(b);
+      if (b.matches >= 1) {
+        if (b.status === 'won') { m.mt += b.matches; m.mw += b.matches; }
+        else if (b.status === 'lost' && b.lostMatches >= 1) { m.mt += b.matches; m.mw += b.matches - b.lostMatches; }
+      }
+    });
+    var keys = Object.keys(map).sort(function (a, b) { return map[b].bal - map[a].bal; });
+    $('#cat-hint').hidden = !(keys.length === 1 && keys[0] === 'Non classé');
+    $('#cats').innerHTML = '<table class="tbl"><thead><tr><th>Catégorie</th><th>Pronos</th><th>Joué</th><th>Solde</th><th>Ratio</th><th>Par match</th><th>Rendement</th></tr></thead><tbody>' +
+      keys.map(function (k) {
+        var m = map[k], dec = m.won + m.lost;
+        return '<tr><td>' + esc(k) + '</td><td class="num">' + m.n + '</td><td class="num">' + esc(eur.format(m.staked)) + '</td>' +
+          '<td class="num ' + (m.bal > 0 ? 'pos' : m.bal < 0 ? 'neg' : '') + '">' + esc(eurS.format(m.bal)) + '</td>' +
+          '<td class="num">' + (dec ? pct.format(m.won / dec) : 'n/a') + '</td><td class="num">' + (m.mt ? pct.format(m.mw / m.mt) : 'n/a') + '</td><td class="num">' + (m.staked ? esc(pct1.format(m.bal / m.staked)) : 'n/a') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  function renderMonths() {
+    var bets = P(), map = {};
+    bets.forEach(function (b) {
+      if (b.status === 'pending') return;
+      var k = b.date.slice(0, 7), m = map[k] || (map[k] = { n: 0, won: 0, lost: 0, staked: 0, bal: 0 });
+      m.n++; var oc = outcome(b); if (oc === 'won') m.won++; if (oc === 'lost') m.lost++;
+      m.staked += b.stake; m.bal += balance(b);
+    });
+    var keys = Object.keys(map).sort().reverse();
+    $('#months-panel').hidden = !keys.length;
+    if (!keys.length) return;
+    $('#months').innerHTML = '<table class="tbl months"><thead><tr><th>Mois</th><th>Pronos</th><th>Joué</th><th>Solde</th><th>Ratio</th></tr></thead><tbody>' +
+      keys.map(function (k) {
+        var m = map[k], dec = m.won + m.lost, label;
+        try { label = new Date(k + '-01T12:00:00').toLocaleDateString('fr-BE', { month: 'long', year: 'numeric' }); } catch (e) { label = k; }
+        return '<tr><td>' + esc(label) + '</td><td class="num">' + m.n + '</td><td class="num">' + esc(eur.format(m.staked)) + '</td>' +
+          '<td class="num ' + (m.bal > 0 ? 'pos' : m.bal < 0 ? 'neg' : '') + '">' + esc(eurS.format(m.bal)) + '</td>' +
+          '<td class="num">' + (dec ? pct.format(m.won / dec) : 'n/a') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  /* ---------- list ---------- */
+  function renderFilters() {
+    var defs = [['all', 'Tous'], ['pending', 'En cours'], ['won', 'Gagnés'], ['lost', 'Perdus'], ['void', 'Remboursés'], ['cashout', 'Cash out']];
+    $('#filters').innerHTML = defs.map(function (f) {
+      return '<button type="button" class="chip" data-filter="' + f[0] + '" aria-pressed="' + (filter === f[0]) + '">' + f[1] + '</button>';
+    }).join('');
+    $('#views').innerHTML = [['list', 'Liste'], ['gallery', 'Galerie']].map(function (f) {
+      return '<button type="button" class="chip" data-view="' + f[0] + '" aria-pressed="' + (view === f[0]) + '">' + f[1] + '</button>';
+    }).join('');
+  }
+  function ticket(b) {
+    var bal = balance(b), src = photoSrc(b);
+    var balTxt = bal == null ? 'En jeu' : eurS.format(bal);
+    var balCls = bal == null || bal === 0 ? 'flat' : bal > 0 ? 'pos' : 'neg';
+    var meta = ['Mise ' + eur.format(b.stake)];
+    if (b.odds) meta.push('Cote ' + String(b.odds).replace('.', ','));
+    if (b.status === 'won') meta.push('Gagné ' + eur.format(b.payout));
+    if (b.status === 'cashout') meta.push('Récupéré ' + eur.format(b.payout));
+    if (b.matches > 1) meta.push(b.matches + ' matchs');
+    if (b.status === 'lost' && b.matches > 1 && b.lostMatches) meta.push(b.lostMatches + ' perdu' + (b.lostMatches > 1 ? 's' : '') + ' sur ' + b.matches);
+    var tags = [];
+    if (b.sport) tags.push(b.sport);
+    if (b.type) tags.push(b.type);
+    if (b.conf) tags.push('★★★'.slice(0, b.conf));
+    var settle = b.status === 'pending' ? '<button class="btn small" data-act="settle-won" data-id="' + b.id + '" type="button">Gagné</button><button class="btn small" data-act="settle-lost" data-id="' + b.id + '" type="button">Perdu</button><button class="btn small" data-act="settle-void" data-id="' + b.id + '" type="button">Remboursé</button><button class="btn small" data-act="settle-cash" data-id="' + b.id + '" type="button">Cash out</button>' : '';
+    var delBtn = confirmDel === b.id
+      ? '<button class="btn small danger" data-act="del-yes" data-id="' + b.id + '" type="button">Confirmer la suppression</button><button class="btn small" data-act="del-no" type="button">Annuler</button>'
+      : '<button class="btn small" data-act="edit" data-id="' + b.id + '" type="button">Modifier</button><button class="btn small" data-act="del" data-id="' + b.id + '" type="button">Supprimer</button>';
+    return '<article class="ticket st-' + b.status + '">' +
+      '<div class="t-main">' +
+      (src ? '<button class="thumb" type="button" data-act="photo" data-id="' + b.id + '" aria-label="Voir la photo du prono"><img src="' + esc(src) + '" alt="" loading="lazy"></button>' : '') +
+      '<div class="t-body"><div class="t-top"><span class="pill">' + LABEL[b.status] + '</span><time>' + esc(fdate(b.date)) + '</time></div>' +
+      '<h3>' + esc(b.title) + '</h3><p class="t-meta num">' + esc(meta.join(' · ')) + '</p>' +
+      (tags.length ? '<div class="tags">' + tags.map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
+      (b.note ? '<p class="t-note">' + esc(b.note) + '</p>' : '') +
+      '<div class="t-actions">' + settle + delBtn + '</div></div></div>' +
+      '<div class="t-stub"><span class="lbl">Solde</span><strong class="bal num ' + balCls + '">' + esc(balTxt) + '</strong></div></article>';
+  }
+  function renderPending() {
+    var p = sorted(true, all).filter(function (b) { return b.status === 'pending'; });
+    $('#pending-block').hidden = !p.length;
+    if (!p.length) return;
+    var staked = p.reduce(function (a, b) { return a + b.stake; }, 0);
+    $('#pending-title').textContent = 'En cours (' + p.length + ') · ' + eur.format(staked) + ' en jeu';
+    $('#pending-list').innerHTML = p.map(ticket).join('');
+  }
+  function renderList() {
+    var host = $('#list');
+    host.className = view === 'gallery' ? 'gallery' : 'list';
+    if (!loaded) { host.className = 'list'; host.innerHTML = '<div class="empty-state">Chargement du carnet…</div>'; return; }
+    if (!all.length) {
+      host.className = 'list';
+      host.innerHTML = '<div class="empty-state"><strong>Aucun prono pour l’instant.</strong><br>Touchez « Nouveau prono » pour saisir la mise, le résultat et la photo du ticket.</div>';
+      return;
+    }
+    var qq = query.trim().toLowerCase();
+    var items = sorted(true, P()).filter(function (b) {
+      return (filter === 'all' || b.status === filter) && (!qq || (b.title + ' ' + (b.note || '') + ' ' + (b.sport || '') + ' ' + (b.type || '')).toLowerCase().indexOf(qq) >= 0);
+    });
+    if (view === 'gallery') {
+      var g = items.filter(photoSrc);
+      if (!g.length) { host.className = 'list'; host.innerHTML = '<div class="empty-state">Aucune photo dans cette sélection.</div>'; return; }
+      host.innerHTML = g.map(function (b) {
+        var bal = balance(b);
+        return '<button type="button" class="gitem st-' + b.status + '" data-act="photo" data-id="' + b.id + '" aria-label="' + esc(b.title) + '"><img src="' + esc(photoSrc(b)) + '" alt="" loading="lazy"><span class="pill">' + LABEL[b.status] + '</span><span class="gbal num ' + (bal > 0 ? 'pos' : bal < 0 ? 'neg' : '') + '">' + (bal == null ? 'En jeu' : esc(eurS.format(bal))) + '</span></button>';
+      }).join('');
+      return;
+    }
+    if (!items.length) { host.className = 'list'; host.innerHTML = '<div class="empty-state">Aucun prono dans cette sélection.</div>'; return; }
+    host.innerHTML = items.map(ticket).join('');
+  }
+  function renderAll() {
+    renderPending(); renderPeriods(); renderStats(); renderMore(); renderChart(); renderCal(); renderCats(); renderMonths(); renderFilters(); renderList();
+  }
+
+  /* ---------- form ---------- */
+  function currentStatus() { var r = document.querySelector('input[name="status"]:checked'); return r ? r.value : 'pending'; }
+  function currentConf() { var r = document.querySelector('input[name="conf"]:checked'); return r ? +r.value : 0; }
+  function syncPayout() {
+    var st = currentStatus();
+    $('#payout-field').hidden = !(st === 'won' || st === 'cashout');
+    $('#payout-label').textContent = st === 'cashout' ? 'Montant du cash out (€)' : 'Montant gagné (€, mise comprise)';
+  }
+  function syncLost() {
+    var n = parseInt($('#f-matches').value, 10), show = currentStatus() === 'lost' && n >= 1;
+    $('#lost-field').hidden = !show;
+    if (!show) return;
+    var sel = $('#f-lost'), cur = parseInt(sel.value, 10) || 1;
+    sel.innerHTML = '';
+    for (var i = 1; i <= n; i++) sel.add(new Option(i + (i > 1 ? ' matchs perdus' : ' match perdu'), i));
+    sel.value = String(Math.min(cur, n));
+  }
+  function syncPhotoUi() {
+    var src = '';
+    if (newFile) src = URL.createObjectURL(newFile);
+    else if (editing && !removePhoto) src = photoSrc(editing);
+    $('#prev').hidden = !src; $('#btn-rmphoto').hidden = !src;
+    if (src) $('#prev-img').src = src;
+  }
+  function openForm(b) {
+    editing = b || null; newFile = null; removePhoto = false; confirmDel = null;
+    $('#form-title').textContent = b ? 'Modifier le prono' : 'Nouveau prono';
+    $('#f-date').value = b ? b.date : today();
+    $('#f-title').value = b ? b.title : '';
+    $('#f-odds').value = b && b.odds ? String(b.odds).replace('.', ',') : '';
+    $('#f-sport').value = b && b.sport ? b.sport : '';
+    $('#f-type').value = b && b.type ? b.type : '';
+    $('#c-' + (b && b.conf ? b.conf : 0)).checked = true;
+    $('#f-matches').value = b ? (b.matches ? String(b.matches) : '') : '1';
+    $('#f-stake').value = b ? String(b.stake).replace('.', ',') : '';
+    $('#f-payout').value = b && (b.status === 'won' || b.status === 'cashout') ? String(b.payout).replace('.', ',') : '';
+    $('#f-note').value = b ? (b.note || '') : '';
+    $('#f-photo').value = '';
+    $('#s-' + (b ? b.status : 'pending')).checked = true;
+    $('#f-msg').textContent = '';
+    syncPayout(); syncLost(); if (b && b.lostMatches) $('#f-lost').value = String(b.lostMatches); syncPhotoUi();
+    $('#form-panel').hidden = false;
+    $('#form-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('#f-title').focus({ preventScroll: true });
+    renderList(); renderPending();
+  }
+  function closeForm() { $('#form-panel').hidden = true; editing = null; newFile = null; removePhoto = false; }
+
+  async function onSave(e) {
+    e.preventDefault();
+    var msg = $('#f-msg'); msg.textContent = '';
+    var status = currentStatus(), stake = num($('#f-stake').value), title = $('#f-title').value.trim(), date = $('#f-date').value;
+    var odds = $('#f-odds').value.trim() ? num($('#f-odds').value) : null;
+    if (!title) { msg.textContent = 'Décrivez le prono.'; return; }
+    if (!date) { msg.textContent = 'Choisissez une date.'; return; }
+    if (!(stake > 0)) { msg.textContent = 'Indiquez le montant joué (supérieur à 0).'; return; }
+    if ($('#f-odds').value.trim() && !(odds > 0)) { msg.textContent = 'La cote doit être un nombre.'; return; }
+    var payout = 0;
+    if (status === 'won' || status === 'cashout') {
+      payout = num($('#f-payout').value);
+      if (!(payout >= 0)) { msg.textContent = status === 'cashout' ? 'Indiquez le montant du cash out.' : 'Indiquez le montant gagné.'; return; }
+    }
+    var btn = $('#btn-save'); btn.disabled = true; btn.textContent = 'Enregistrement…';
+    var oldPhotoId = editing && editing.photoId ? editing.photoId : null;
+    var rec = {
+      id: editing ? editing.id : 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      date: date, title: title, stake: Math.round(stake * 100) / 100, status: status,
+      payout: Math.round(payout * 100) / 100, note: $('#f-note').value.trim(),
+      createdAt: editing ? (editing.createdAt || Date.now()) : Date.now()
+    };
+    if (odds) rec.odds = odds;
+    var sport = $('#f-sport').value.trim(), type = $('#f-type').value.trim(), conf = currentConf();
+    if (sport) rec.sport = sport;
+    if (type) rec.type = type;
+    if (conf) rec.conf = conf;
+    var nm = parseInt($('#f-matches').value, 10);
+    if (nm >= 1) { rec.matches = nm; if (status === 'lost') rec.lostMatches = Math.min(parseInt($('#f-lost').value, 10) || 1, nm); }
+    try {
+      if (editing && !removePhoto && !newFile) {
+        if (editing.photoId) rec.photoId = editing.photoId;
+        if (editing.photoData) rec.photoData = editing.photoData;
+      }
+      var replaced = false;
+      if (newFile) {
+        if (assets) {
+          var up = await assets.upload(await shrink(newFile, 1600, 0.82), { type: 'image/jpeg' });
+          rec.photoId = up.id;
+        } else {
+          rec.photoData = await smallDataUrl(newFile);
+        }
+        replaced = true;
+      }
+      await putBet(rec);
+      if ((replaced || removePhoto) && oldPhotoId && assets && rec.photoId !== oldPhotoId) { try { await assets.delete(oldPhotoId); } catch (x) {} }
+      closeForm();
+    } catch (err) {
+      msg.textContent = (err && err.message) || 'Enregistrement impossible. Réessayez.';
+    }
+    btn.disabled = false; btn.textContent = 'Enregistrer';
+  }
+
+  /* ---------- backup (CSV) ---------- */
+  var STAT_IN = { 'en cours': 'pending', 'encours': 'pending', 'pending': 'pending', 'gagné': 'won', 'gagne': 'won', 'won': 'won', 'perdu': 'lost', 'lost': 'lost', 'remboursé': 'void', 'rembourse': 'void', 'void': 'void', 'cash out': 'cashout', 'cashout': 'cashout', 'cash-out': 'cashout' };
+  function bkMsg(t) { $('#bk-msg').textContent = t; }
+  function csvCell(v) { v = String(v == null ? '' : v); return /[";\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  async function exportCsv() {
+    if (!all.length) { bkMsg('Rien à exporter pour l’instant.'); return; }
+    var head = ['date', 'prono', 'cote', 'mise', 'resultat', 'montant_gagne', 'solde', 'sport', 'type', 'confiance', 'matchs', 'matchs_perdus', 'note', 'photo'];
+    var rows = sorted(false).map(function (b) {
+      var bal = balance(b);
+      return [b.date, b.title, b.odds ? fnum(b.odds) : '', fnum(b.stake), LABEL[b.status], (b.status === 'won' || b.status === 'cashout') ? fnum(b.payout) : '', bal == null ? '' : fnum(bal), b.sport || '', b.type || '', b.conf || '', b.matches || '', b.lostMatches || '', b.note || '', photoSrc(b) ? 'oui' : 'non'].map(csvCell).join(';');
+    });
+    try {
+      await dl.save({ filename: 'carnet-pronos-' + today() + '.csv', data: '﻿' + [head.join(';')].concat(rows).join('\r\n') });
+      bkMsg('Export enregistré.');
+    } catch (e) {
+      bkMsg(e && e.code === 'declined' ? 'Export annulé.' : 'Export impossible ici. Réessayez depuis la page ouverte dans Claude.');
+    }
+  }
+  function parseCsv(text) {
+    text = text.replace(/^﻿/, '');
+    var first = text.split(/\r?\n/)[0], d = first.split(';').length >= first.split(',').length ? ';' : ',';
+    var rows = [], row = [], cell = '', inq = false;
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (inq) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else inq = false; } else cell += c; }
+      else if (c === '"') inq = true;
+      else if (c === d) { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); cell = ''; rows.push(row); row = []; }
+      else cell += c;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (x) { return x.trim(); }); });
+  }
+  function isoDate(s) {
+    s = String(s || '').trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    var m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    return m ? m[3] + '-' + pad(+m[2]) + '-' + pad(+m[1]) : '';
+  }
+  async function importCsv(file) {
+    bkMsg('Import en cours…');
+    try {
+      var rows = parseCsv(await file.text());
+      var h = (rows[0] || []).map(function (x) { return x.trim().toLowerCase(); });
+      var ix = function (n) { return h.indexOf(n); };
+      var iD = ix('date'), iT = ix('prono'), iO = ix('cote'), iS = ix('mise'), iR = ix('resultat'), iP = ix('montant_gagne'), iN = ix('note'), iSp = ix('sport'), iTy = ix('type'), iCf = ix('confiance'), iMa = ix('matchs'), iMl = ix('matchs_perdus');
+      if (rows.length < 2 || iD < 0 || iT < 0 || iS < 0 || iR < 0) { bkMsg('Fichier non reconnu. Les colonnes attendues sont : date, prono, cote, mise, resultat, montant_gagne, note (et facultativement sport, type, confiance).'); return; }
+      var seen = {};
+      all.forEach(function (b) { seen[b.date + '|' + b.title.toLowerCase() + '|' + b.stake] = 1; });
+      var added = 0, dup = 0, bad = 0, t0 = Date.now();
+      for (var r = 1; r < rows.length; r++) {
+        var x = rows[r], date = isoDate(x[iD]), title = (x[iT] || '').trim(), stake = num(x[iS] || ''), st = STAT_IN[(x[iR] || '').trim().toLowerCase()];
+        if (!date || !title || !(stake > 0) || !st) { bad++; continue; }
+        var odds = iO >= 0 && (x[iO] || '').trim() ? num(x[iO]) : NaN;
+        var payout = 0;
+        if (st === 'won' || st === 'cashout') {
+          payout = iP >= 0 ? num(x[iP] || '') : NaN;
+          if (!(payout >= 0)) { if (odds > 0 && st === 'won') payout = stake * odds; else { bad++; continue; } }
+        }
+        var key = date + '|' + title.toLowerCase() + '|' + (Math.round(stake * 100) / 100);
+        if (seen[key]) { dup++; continue; }
+        seen[key] = 1;
+        var rec = { id: 'b' + (t0 + r).toString(36) + Math.random().toString(36).slice(2, 6), date: date, title: title.slice(0, 140), stake: Math.round(stake * 100) / 100, status: st, payout: Math.round(payout * 100) / 100, note: iN >= 0 ? (x[iN] || '').trim().slice(0, 600) : '', createdAt: t0 + r };
+        if (odds > 0) rec.odds = odds;
+        if (iSp >= 0 && (x[iSp] || '').trim()) rec.sport = x[iSp].trim().slice(0, 40);
+        if (iTy >= 0 && (x[iTy] || '').trim()) rec.type = x[iTy].trim().slice(0, 40);
+        if (iCf >= 0) { var cf = parseInt(x[iCf], 10); if (cf >= 1 && cf <= 3) rec.conf = cf; }
+        if (iMa >= 0) {
+          var ma = parseInt(x[iMa], 10);
+          if (ma >= 1 && ma <= 20) {
+            rec.matches = ma;
+            if (st === 'lost' && iMl >= 0) { var ml = parseInt(x[iMl], 10); if (ml >= 1 && ml <= ma) rec.lostMatches = ml; }
+          }
+        }
+        await putBet(rec);
+        added++;
+      }
+      bkMsg(added + ' prono' + (added > 1 ? 's' : '') + ' importé' + (added > 1 ? 's' : '') + (dup ? ', ' + dup + ' déjà présent' + (dup > 1 ? 's' : '') : '') + (bad ? ', ' + bad + ' ligne' + (bad > 1 ? 's' : '') + ' ignorée' + (bad > 1 ? 's' : '') : '') + '.');
+    } catch (e) {
+      bkMsg('Import impossible : ' + ((e && e.message) || 'fichier illisible') + '.');
+    }
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener('click', async function (e) {
+    var t = e.target.closest('[data-act],[data-filter]'); if (!t) return;
+    if (t.dataset.filter) { filter = t.dataset.filter; renderFilters(); renderList(); return; }
+    var id = t.dataset.id, b = all.find(function (x) { return x.id === id; });
+    switch (t.dataset.act) {
+      case 'edit': if (b) openForm(b); break;
+      case 'del': confirmDel = id; renderList(); renderPending(); break;
+      case 'del-no': confirmDel = null; renderList(); renderPending(); break;
+      case 'settle-won': if (b) { openForm(b); $('#s-won').checked = true; syncPayout(); $('#f-payout').focus(); } break;
+      case 'settle-cash': if (b) { openForm(b); $('#s-cashout').checked = true; syncPayout(); syncLost(); $('#f-payout').focus(); } break;
+      case 'settle-lost':
+        if (b && b.matches > 1) { openForm(b); $('#s-lost').checked = true; syncPayout(); syncLost(); $('#f-lost').focus(); break; }
+      case 'settle-void':
+        if (b) {
+          t.disabled = true;
+          var isLost = t.dataset.act === 'settle-lost', nb = Object.assign({}, b, { status: isLost ? 'lost' : 'void', payout: 0 });
+          delete nb.lostMatches; if (isLost && b.matches === 1) nb.lostMatches = 1;
+          try { await putBet(nb); } catch (x) {}
+        }
+        break;
+      case 'del-yes':
+        if (b) { t.disabled = true; try { await removeBet(b); } catch (x) {} confirmDel = null; renderList(); renderPending(); }
+        break;
+      case 'photo': if (b) { $('#lb-img').src = photoSrc(b); $('#lb-cap').textContent = b.title + (b.note ? ' : ' + b.note : ''); $('#lb').hidden = false; } break;
+    }
+  });
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-period],[data-cat],[data-cm],[data-view],[data-day],[data-cal]'); if (!t) return;
+    var d = t.dataset;
+    if (d.period) { period = d.period; renderAll(); }
+    else if (d.cat) { catBy = d.cat; renderCats(); }
+    else if (d.cm) { if (d.cm === 'vol') cmVol = !cmVol; else cm = d.cm; renderChart(); }
+    else if (d.view) { view = d.view; renderFilters(); renderList(); }
+    else if (d.day) { calDay = calDay === d.day ? null : d.day; renderCal(); }
+    else if (d.cal) { var y = +calMonth.slice(0, 4), m = +calMonth.slice(5, 7) - 1 + (+d.cal), nd = new Date(y, m, 1, 12); calMonth = nd.getFullYear() + '-' + pad(nd.getMonth() + 1); calDay = null; renderCal(); }
+  });
+  $('#p-from').addEventListener('change', function (e) { cFrom = e.target.value; renderAll(); });
+  $('#p-to').addEventListener('change', function (e) { cTo = e.target.value; renderAll(); });
+  $('#btn-new').addEventListener('click', function () { openForm(null); });
+  $('#btn-cancel').addEventListener('click', closeForm);
+  $('#q').addEventListener('input', function (e) { query = e.target.value; renderList(); });
+  $('#btn-export').addEventListener('click', exportCsv);
+  $('#btn-import').addEventListener('click', function () { $('#f-import').click(); });
+  $('#f-import').addEventListener('change', function (e) { var f = e.target.files[0]; e.target.value = ''; if (f) importCsv(f); });
+  $('#btn-bankroll').addEventListener('click', async function () {
+    var v = $('#bankroll').value.trim() ? num($('#bankroll').value) : 0;
+    if (!(v >= 0)) { $('#bkr-msg').textContent = 'Indiquez un montant en euros.'; return; }
+    settings.bankroll = Math.round(v * 100) / 100;
+    try { await saveSettings(); $('#bkr-msg').textContent = settings.bankroll ? 'Bankroll de départ enregistrée.' : 'Bankroll retirée.'; } catch (x) { $('#bkr-msg').textContent = 'Enregistrement impossible. Réessayez.'; }
+    renderMore();
+  });
+  $('#form').addEventListener('submit', onSave);
+  $('#form').addEventListener('change', function (e) {
+    if (e.target.name === 'status') { syncPayout(); syncLost(); }
+    if (e.target.id === 'f-matches') syncLost();
+  });
+  $('#f-photo').addEventListener('change', function (e) { newFile = e.target.files[0] || null; removePhoto = false; syncPhotoUi(); });
+  $('#btn-rmphoto').addEventListener('click', function () { newFile = null; removePhoto = true; $('#f-photo').value = ''; syncPhotoUi(); });
+  $('#lb').addEventListener('click', function () { $('#lb').hidden = true; });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') $('#lb').hidden = true; });
+  var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(renderChart, 150); });
+
+  /* ---------- start ---------- */
+  (function () { var s = $('#f-matches'); for (var i = 1; i <= 20; i++) s.add(new Option(i + (i > 1 ? ' matchs' : ' match'), i)); })();
+  renderAll();
+  (async function init() {
+    var uid = null, db = null;
+    try {
+      if (window.claude && window.claude.use) {
+        var user = await window.claude.use('user');
+        db = await window.claude.use('db');
+        assets = await window.claude.use('assets');
+        dl = await window.claude.use('downloads');
+        if (user && db) uid = await user.id();
+      }
+    } catch (e) {}
+    $('#btn-export').hidden = !dl;
+    if (db && uid) {
+      col = db.collection('data/users/' + uid);
+      var slow = setTimeout(function () { var n = $('#notice'); n.textContent = 'Le carnet met du temps à répondre. Les données affichées peuvent ne pas être à jour.'; n.hidden = false; }, 10000);
+      col.onSnapshot(function (snap) {
+        var list = [];
+        snap.docs.forEach(function (d) {
+          if (d.id === '_settings') { var s = d.data() || {}; settings = { bankroll: typeof s.bankroll === 'number' ? s.bankroll : 0 }; return; }
+          var data = d.data();
+          if (data && data.date && typeof data.stake === 'number') list.push(Object.assign({ id: d.id }, data));
+        });
+        all = list; loaded = true;
+        if (document.activeElement !== $('#bankroll')) $('#bankroll').value = settings.bankroll ? String(settings.bankroll).replace('.', ',') : '';
+        if (!snap.metadata.fromCache) { clearTimeout(slow); $('#notice').hidden = true; }
+        renderAll();
+      }, function () {
+        clearTimeout(slow); loaded = true;
+        var n = $('#notice'); n.textContent = 'Impossible de lire le carnet pour le moment.'; n.hidden = false; renderAll();
+      });
+    } else {
+      loadLocal(); loaded = true;
+      $('#bankroll').value = settings.bankroll ? String(settings.bankroll).replace('.', ',') : '';
+      var n = $('#notice'); n.textContent = 'Connectez-vous à Claude pour garder le carnet en ligne. Ici, les données restent seulement dans ce navigateur.'; n.hidden = false;
+      renderAll();
+    }
+  })();
+})();
+</script>
+</body>
+</html>
